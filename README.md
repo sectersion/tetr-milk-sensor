@@ -38,6 +38,7 @@ The model includes:
 - [docs/phone-reader-mvp.md](docs/phone-reader-mvp.md) — low-cost phone fluorescence reader design, experimental plan, references
 - [docs/plasmid-design-tools.md](docs/plasmid-design-tools.md) — software and workflow for designing the plasmid
 - [docs/dna-fabrication-and-transformation.md](docs/dna-fabrication-and-transformation.md) — DNA fabrication costs, transformation protocol, and verification
+- [docs/genbank-format-and-pcb-reader.md](docs/genbank-format-and-pcb-reader.md) — GenBank format, GenScript ordering, and custom PCB reader requirements
 - [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
 - [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
 - [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
