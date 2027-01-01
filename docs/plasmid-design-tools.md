@@ -31,6 +31,26 @@ You are reusing existing biological parts (TetR, tetO, GFP, promoters, terminato
 
 ---
 
+## 2b. How to get Benchling (and what it actually is)
+
+**Benchling is a browser-based molecular biology workspace** — not a downloadable desktop program. It combines a DNA sequence/plasmid editor, maps and annotations, cloning/primer tools, a lab notebook, and sharing/collaboration. It is **not** a biology simulator: it will not tell you whether your circuit works in E. coli; it tells you whether your DNA construct is built correctly.
+
+1. Go to https://benchling.com/signup (or https://www.benchling.com/academic for the academic plan).
+2. Sign up with your school email or Google account. Benchling has a free academic plan, but academic features/verification usually require a school/academic email (.edu or institutional); some features are limited to verified academic accounts. If your high school email is not accepted, ask your teacher or use a personal/free account and check what is available.
+3. No install is required — it runs in the browser. There is an optional **Benchling Sync** desktop app for syncing files, but you do not need it for plasmid design.
+4. Create a project/folder, then import the GenBank file: drag the .gb/.gbk file into Benchling, or use the import/create sequence option.
+5. Open the sequence, inspect/annotate features, and use the molecular biology tools for restriction digests, primers, and cloning simulation.
+
+**If Benchling academic access is a problem:**
+
+- **SnapGene Viewer** (free; https://www.snapgene.com/snapgene-viewer): local Windows/Mac app for opening/annotating maps; SnapGene itself is paid but has a free trial.
+- **ApE (A Plasmid Editor)** (free; https://jorgensen.biology.utah.edu/wayned/ape/): local Windows/Mac/Linux editor; download the zip, extract, run the .exe; Windows Defender may warn because it is unsigned.
+- **NEBcutter** and **NCBI Primer-BLAST**: free web tools for restriction sites and primers.
+- **Addgene/iGEM**: download maps/GenBank files; use with any of the above.
+- **Our simulator** (`viz/sensor-sim.html`): for behavior predictions, not DNA editing.
+
+---
+
 ## 3. Step-by-step workflow
 
 1. **Find an existing plasmid first.** Search Addgene for a TetR-GFP or tetO-GFP reporter plasmid, and search the iGEM Registry for TetR/tetO/GFP parts. Do not design a whole plasmid from scratch if a characterized one already exists.
