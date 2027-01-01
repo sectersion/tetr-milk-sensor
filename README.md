@@ -40,6 +40,7 @@ The model includes:
 - [docs/dna-fabrication-and-transformation.md](docs/dna-fabrication-and-transformation.md) — DNA fabrication costs, transformation protocol, and verification
 - [docs/genbank-format-and-pcb-reader.md](docs/genbank-format-and-pcb-reader.md) — GenBank format, GenScript ordering, and custom PCB reader requirements
 - [docs/pjkr-h-tetr-analysis.md](docs/pjkr-h-tetr-analysis.md) — analysis of Addgene #62561 (pJKR-H-tetR) and the Rogers et al. 2015 paper
+- [docs/rogers-2015-plain-english.md](docs/rogers-2015-plain-english.md) — plain-language walkthrough of the paper and Tet-Off circuit
 - [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
 - [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
 - [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
