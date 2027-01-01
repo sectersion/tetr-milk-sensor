@@ -45,6 +45,9 @@ The model includes:
 - [docs/spore-biosensors-and-future-ideas.md](docs/spore-biosensors-and-future-ideas.md) — spores, stable sensors, and long-term biosensor ideas
 - [docs/project-summary-and-abstract.md](docs/project-summary-and-abstract.md) — working title, proposal, abstract templates, and mentor email
 - [docs/pcb-reader-design-brief.md](docs/pcb-reader-design-brief.md) — modular PCB fluorometer requirements and validation plan
+- [docs/pcb-reader-engineering-design.md](docs/pcb-reader-engineering-design.md) — formal engineering design document with constraints, requirements, and verification
+- [docs/biology-bill-of-materials.md](docs/biology-bill-of-materials.md) — biology BOM, what to borrow, what to order, budget tiers
+- [docs/funding-for-student-project.md](docs/funding-for-student-project.md) — funding strategy for a student project
 - [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
 - [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
 - [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
