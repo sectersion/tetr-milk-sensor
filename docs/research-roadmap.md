@@ -188,3 +188,54 @@ This can stretch longer with school schedules and lab availability. That is norm
 3. Make a list of 10 papers/parts you need to read (TetR, tetO, GFP, tetracycline in milk).
 4. Draft the mentor email and send it to your biology teacher.
 5. Do **not** wait for a lab to start: the proposal, literature review, and model are real research work you can do now.
+
+
+---
+
+## 9. Who is who in academic research
+
+- **PI (principal investigator):** the professor who runs the lab, gets funding, and is responsible for the lab.
+- **Postdoc:** a researcher with a PhD doing advanced lab work.
+- **Graduate student:** a PhD student learning research by running a project.
+- **Research technician:** paid lab staff who keep experiments and equipment running.
+- **Undergraduate / high-school researcher:** a trainee working under a mentor; that is you.
+- **Mentor:** the person who trains you, checks your safety, and helps you interpret results.
+- **Lab meeting:** weekly group meeting where people show data and get criticized/helped.
+- **Journal club:** group discussion of a published paper.
+- **Core facility:** shared equipment/services (sequencing, microscopy, plate readers).
+- **Funding/grant:** money from a university, government agency, or foundation that pays for supplies and salaries.
+- **MTA (material transfer agreement):** paperwork for receiving a plasmid or cell line from another lab/Addgene.
+
+The lab is a team. You do not have to know everything; you ask for protocols, help, and feedback. Criticism of your data is normal and is how the work improves.
+
+---
+
+## 10. How to write a research paper, step by step
+
+1. **Write your one-sentence claim first.** Example: “A low-cost phone/PCB reader detects doxycycline in 1:10 milk using a TetR-GFP E. coli sensor with an LOD of X µg/L.” If you cannot state the claim in one sentence, the paper is not focused yet.
+2. **Make the figures first.** Decide which graphs/photos prove the claim: circuit diagram, dose-response, time course, controls, milk comparison, phone vs plate reader. Good figures make the paper.
+3. **Write Methods from your lab notebook.** Past tense, enough detail that someone else could repeat it: strains, plasmids, media, antibiotic concentrations, growth conditions, induction protocol, instrument settings, replicates, statistics.
+4. **Write Results around the figures.** State what the data show, not what you hoped. Include controls, error bars, and sample size. Do not hide failed or messy data.
+5. **Write the Introduction last-ish.** Funnel: broad importance → what is known → what is missing → your question/hypothesis.
+6. **Write the Discussion.** Answer the question, compare with prior work, explain limitations (milk matrix, high-copy leak, sample size, instrument), and propose next experiments.
+7. **Write Abstract and title last.** The abstract is a miniature paper: question, methods, key result, conclusion.
+8. **References and citations.** Cite primary sources; never plagiarize; use a reference manager or consistent style.
+9. **Get feedback.** Give it to your mentor and teacher; revise for clarity and honesty.
+10. **Submit.** Write a short cover letter; follow the journal/fair formatting rules. For peer review, respond to every comment politely and specifically, even if you disagree.
+
+A paper is not a diary and not a marketing pitch. It is a clear argument supported by evidence, with limitations stated honestly.
+
+---
+
+## 11. How peer review and publishing work
+
+1. You submit to a journal or conference.
+2. An editor decides whether to send it out.
+3. 2–3 reviewers criticize the work: is the question important, are controls adequate, do the data support the claim, is it reproducible?
+4. You get a decision: reject, revise and resubmit, or accept.
+5. You revise and respond point by point.
+6. If accepted, it is published; if rejected, you can submit elsewhere (after improving it).
+
+**Rejection is normal.** Even good papers get rejected. Preprints (public drafts) and conferences/posters are legitimate steps before a journal paper. For a high-school student, realistic first venues are school/regional science fairs, JSHS, iGEM, high-school journals such as the Journal of Emerging Investigators, or a preprint/co-authored paper with a mentor's lab. A professional journal needs strong novelty, solid data, and a mentor.
+
+**Authorship:** people who do the work, analyze it, and write it are authors. A mentor who supervises may be a senior author. Do not add people who did not contribute. Ask your mentor about authorship expectations early.
