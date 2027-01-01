@@ -49,6 +49,10 @@ Static previews:
 
 Structure credits: TetR PDB [2TRT](https://www.rcsb.org/structure/2TRT) (Hinrichs et al., 1994); sfGFP PDB [2B3P](https://www.rcsb.org/structure/2B3P) (Pedelacq et al., 2006).
 
+## Hardware
+
+Rev 1 hardware design (`hardware/rev1/`) is based on [project-piCo](https://github.com/sabogalc/project-piCo) by [sabogalc](https://github.com/sabogalc). Credit to the original design; the upstream project notes its files are freely available, and we are crediting it explicitly here.
+
 ## Project documents
 
 - [docs/food-safety-mvp.md](docs/food-safety-mvp.md) — question, circuit design, model, experiment plan, safety, glossary
