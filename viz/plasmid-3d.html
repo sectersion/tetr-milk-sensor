@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pJKR-H-tetR — 3D Plasmid</title>
+<style>
+  :root {
+    --bg: #050914;
+    --panel: rgba(10, 17, 32, 0.78);
+    --panel-strong: rgba(10, 17, 32, 0.92);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #34d399;
+    --accent-2: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #0b1830 0%, #050914 58%, #02040a 100%);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+  #center-mark { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 2; opacity: 0.9; }
+  #center-mark .name { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: #cbd5e1; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  #center-mark .len { display: block; margin-top: 4px; font-size: 10px; color: #64748b; letter-spacing: 0.14em; text-transform: uppercase; }
+  .label {
+    position: absolute; left: 0; top: 0;
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 9px; border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(5, 10, 22, 0.76);
+    color: #e2e8f0; font: 600 11px/1.1 Inter, system-ui, sans-serif;
+    letter-spacing: 0.01em; white-space: nowrap;
+    pointer-events: auto; cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    transition: border-color 160ms ease, background 160ms ease, opacity 160ms ease;
+  }
+  .label:hover { border-color: rgba(226, 232, 240, 0.7); background: rgba(15, 23, 42, 0.95); }
+  .label.active { border-color: var(--accent); background: rgba(6, 78, 59, 0.72); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 10px currentColor; }
+
+  .ui { position: fixed; z-index: 5; }
+  header {
+    top: 22px; left: 26px; max-width: min(440px, calc(100vw - 52px));
+    pointer-events: none;
+  }
+  header .kicker { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  header h1 { margin: 5px 0 4px; font-size: clamp(24px, 3.2vw, 38px); line-height: 1; letter-spacing: -0.03em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  header .links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+  header .links a {
+    color: #cbd5e1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  header .links a:hover { border-color: var(--accent); color: white; }
+
+  #legend {
+    top: 196px; left: 26px; width: 232px; max-height: calc(100vh - 236px);
+    overflow: auto; padding: 10px; border: 1px solid var(--border);
+    border-radius: 14px; background: var(--panel); backdrop-filter: blur(12px);
+    scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.35) transparent;
+  }
+  #legend .legend-title { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin: 2px 6px 8px; }
+  .legend-item {
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    padding: 7px 8px; margin: 1px 0; border: 1px solid transparent; border-radius: 9px;
+    background: transparent; color: #cbd5e1; text-align: left; cursor: pointer;
+    font: 500 12px/1.2 Inter, system-ui, sans-serif;
+  }
+  .legend-item:hover { background: rgba(148, 163, 184, 0.09); color: white; }
+  .legend-item.active { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); color: white; }
+  .legend-item .bp { margin-left: auto; color: #64748b; font-size: 10px; font-variant-numeric: tabular-nums; }
+
+  #controls { top: 22px; right: 26px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 360px; }
+  .btn {
+    padding: 8px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); color: #cbd5e1; font: 600 12px/1 Inter, system-ui, sans-serif;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .btn:hover { border-color: rgba(226, 232, 240, 0.6); color: white; }
+  .btn.active { border-color: rgba(52, 211, 153, 0.7); color: #a7f3d0; background: rgba(6, 78, 59, 0.45); }
+
+  #info {
+    right: 26px; bottom: 26px; width: min(360px, calc(100vw - 52px));
+    padding: 15px 16px; border: 1px solid var(--border); border-radius: 16px;
+    background: var(--panel-strong); backdrop-filter: blur(14px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+  #info .eyebrow { color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 5px; }
+  #info h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+  #info .bp { color: var(--muted); font-size: 11px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  #info p { margin: 9px 0 0; color: #cbd5e1; font-size: 12.5px; line-height: 1.5; }
+  #info .hint { color: #64748b; font-size: 11px; margin-top: 10px; }
+
+  #hint {
+    left: 50%; bottom: 18px; transform: translateX(-50%);
+    color: #64748b; font-size: 11px; white-space: nowrap; pointer-events: none;
+    text-align: center;
+  }
+  #hint strong { color: #94a3b8; font-weight: 600; }
+
+  body.clean .ui { display: none !important; }
+  body.clean #labels { z-index: 3; }
+
+  @media (max-width: 920px) {
+    #legend { top: 190px; left: 16px; width: 190px; max-height: 42vh; }
+    header { top: 16px; left: 16px; }
+    #controls { top: 16px; right: 16px; max-width: 220px; }
+    #info { right: 16px; bottom: 16px; width: min(320px, calc(100vw - 32px)); }
+    #hint { display: none; }
+  }
+  @media (max-width: 640px) {
+    #legend { display: none; }
+    #controls { top: auto; bottom: 16px; right: 16px; }
+    #info { bottom: 72px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Interactive 3D model of the pJKR-H-tetR plasmid"></canvas>
+<div id="labels"></div>
+<div id="center-mark"><div class="name">pJKR-H-tetR</div><span class="len">4,077 bp · 3D plasmid</span></div>
+
+<header class="ui">
+  <div class="kicker">3D plasmid model</div>
+  <h1>pJKR-H-tetR</h1>
+  <p>4,077 bp · Addgene #62561 · a TetR-GFP biosensor for doxycycline and tetracycline.</p>
+  <div class="links">
+    <a href="../references/annotated-plasmid-map.svg" target="_blank" rel="noopener">Open 2D map</a>
+    <a href="protein-viewer.html">Protein viewer</a>
+  </div>
+</header>
+
+<aside id="legend" class="ui" aria-label="Plasmid parts"></aside>
+
+<div id="controls" class="ui">
+  <button id="autoBtn" class="btn active" type="button">Auto-rotate</button>
+  <button id="labelsBtn" class="btn active" type="button">Labels</button>
+  <button id="dnaBtn" class="btn active" type="button">DNA helix</button>
+  <button id="resetBtn" class="btn" type="button">Reset view</button>
+</div>
+
+<section id="info" class="ui" aria-live="polite"></section>
+<div id="hint" class="ui"><strong>Drag</strong> to rotate · <strong>Scroll</strong> to zoom · <strong>Click a part</strong> to inspect it</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const L = 4077;
+  const params = new URLSearchParams(location.search);
+  const CLEAN = params.has("clean");
+  const STILL = params.has("still") || CLEAN;
+  if (CLEAN) document.body.classList.add("clean");
+
+  const FEATURES = [
+    { id: "ampr", name: "AmpR", start: 59, end: 919, lane: 0, color: 0xf59e0b, labelBp: 489, labelR: 13.4,
+      desc: "Ampicillin/carbenicillin resistance gene. It makes beta-lactamase, which breaks down the antibiotic so plasmid-carrying cells survive selection." },
+    { id: "ori", name: "pUC ori", start: 1090, end: 1678, lane: 0, color: 0x38bdf8, labelBp: 1384, labelR: 13.4,
+      desc: "High-copy origin of replication. DNA sequence that recruits the cell's replication machinery so the plasmid gets copied." },
+    { id: "rrnb", name: "rrnB T1", start: 1937, end: 2023, lane: 0, color: 0x94a3b8, labelBp: 1980, labelR: 13.4,
+      desc: "Transcription terminator before the GFP cassette — a stop sign for RNA polymerase." },
+    { id: "teto1", name: "tetO", start: 2185, end: 2203, lane: 1, color: 0xef4444, small: true,
+      desc: "TetR binding site (operator). When TetR binds here, it blocks the GFP promoter." },
+    { id: "plteto", name: "PLtetO-1", start: 2185, end: 2258, lane: 0, color: 0xa855f7, labelBp: 2130, labelR: 13.4,
+      desc: "Promoter that drives sfGFP. RNA polymerase lands here — unless TetR is blocking it." },
+    { id: "teto2", name: "tetO", start: 2210, end: 2228, lane: 2, color: 0xef4444, small: true,
+      desc: "Second TetR binding site (operator). Together with the first, it lets TetR block PLtetO-1." },
+    { id: "g10rbs", name: "g10 RBS", start: 2271, end: 2296, lane: 1, color: 0x22c55e, small: true, labelBp: 2300, labelR: 14.5,
+      desc: "Ribosome binding site for sfGFP. The ribosome lands here to start translation." },
+    { id: "sfgfp", name: "sfGFP", start: 2297, end: 3010, lane: 0, color: 0x10b981, labelBp: 2653, labelR: 13.4,
+      desc: "Superfolder green fluorescent protein. Absorbs blue light and emits green light — the reporter that makes the sensor visible." },
+    { id: "prob", name: "proB", start: 3100, end: 3298, lane: 0, color: 0xf472b6, labelBp: 3199, labelR: 13.4,
+      desc: "Always-on promoter that drives TetR, keeping the brake supplied. Boundaries are approximate." },
+    { id: "tetrrbs", name: "TetR RBS", start: 3299, end: 3318, lane: 1, color: 0x84cc16, small: true,
+      desc: "Ribosome binding site for TetR. The existing annotation marks the core at 3303–3311." },
+    { id: "tetr", name: "TetR", start: 3319, end: 3942, lane: 0, color: 0x6366f1, labelBp: 3630, labelR: 13.4,
+      desc: "Tetracycline repressor protein. Binds tetO and blocks GFP; releases when doxycycline or tetracycline binds it." },
+    { id: "t7", name: "T7 term", start: 3996, end: 4043, lane: 1, color: 0x94a3b8, small: true, labelBp: 4019, labelR: 14.2,
+      desc: "Transcription terminator after TetR — stops RNA polymerase." }
+  ];
+
+  const LABEL_IDS = new Set(["ampr", "ori", "rrnb", "plteto", "g10rbs", "sfgfp", "prob", "tetr", "t7"]);
+  const hex = (n) => "#" + n.toString(16).padStart(6, "0");
+  const lin = (n) => { const c = new THREE.Color(n); if (c.convertSRGBToLinear) c.convertSRGBToLinear(); return c; };
+
+  const canvas = document.getElementById("scene");
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 0, 36);
+
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  keyLight.position.set(14, 18, 26);
+  scene.add(keyLight);
+  const cyanLight = new THREE.PointLight(0x38bdf8, 0.9, 70);
+  cyanLight.position.set(-18, -8, 16);
+  scene.add(cyanLight);
+  const pinkLight = new THREE.PointLight(0xf472b6, 0.8, 70);
+  pinkLight.position.set(18, 12, 14);
+  scene.add(pinkLight);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const starsGeo = new THREE.BufferGeometry();
+  const starPositions = [];
+  for (let i = 0; i < 280; i++) {
+    const r = 18 + Math.random() * 22;
+    const a = Math.random() * Math.PI * 2;
+    const z = (Math.random() - 0.5) * 30;
+    starPositions.push(Math.cos(a) * r, Math.sin(a) * r, z);
+  }
+  starsGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+  const stars = new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0x475569, size: 0.07, transparent: true, opacity: 0.55 }));
+  scene.add(stars);
+
+  const DNA_RADIUS = 7.25;
+  const HELIX_AMPLITUDE = 0.62;
+  const HELIX_TURNS = 30;
+
+  function helixPoint(theta, phaseOffset) {
+    const phase = theta * HELIX_TURNS + phaseOffset;
+    const r = DNA_RADIUS + HELIX_AMPLITUDE * Math.cos(phase);
+    return new THREE.Vector3(r * Math.cos(theta), r * Math.sin(theta), HELIX_AMPLITUDE * Math.sin(phase));
+  }
+
+  const dnaGroup = new THREE.Group();
+  root.add(dnaGroup);
+
+  const N = 720;
+  const pts1 = [];
+  const pts2 = [];
+  for (let i = 0; i < N; i++) {
+    const theta = (i / N) * Math.PI * 2;
+    pts1.push(helixPoint(theta, 0));
+    pts2.push(helixPoint(theta, Math.PI));
+  }
+  const curve1 = new THREE.CatmullRomCurve3(pts1, true);
+  const curve2 = new THREE.CatmullRomCurve3(pts2, true);
+  const strandMat1 = new THREE.MeshStandardMaterial({ color: lin(0x38bdf8), emissive: lin(0x0ea5e9), emissiveIntensity: 0.5, roughness: 0.32, metalness: 0.2 });
+  const strandMat2 = new THREE.MeshStandardMaterial({ color: lin(0xa78bfa), emissive: lin(0x7c3aed), emissiveIntensity: 0.45, roughness: 0.32, metalness: 0.2 });
+  dnaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve1, 720, 0.06, 6, true), strandMat1));
+  dnaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve2, 720, 0.06, 6, true), strandMat2));
+
+  const rungPositions = [];
+  const rungColors = [];
+  const rungStep = 18;
+  for (let bp = 0; bp < L; bp += rungStep) {
+    const theta = Math.PI / 2 + (bp / L) * Math.PI * 2;
+    const p1 = helixPoint(theta, 0);
+    const p2 = helixPoint(theta, Math.PI);
+    rungPositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    const c = (bp % 36 === 0) ? lin(0x7dd3fc) : lin(0xa78bfa);
+    rungColors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+  }
+  const rungGeo = new THREE.BufferGeometry();
+  rungGeo.setAttribute("position", new THREE.Float32BufferAttribute(rungPositions, 3));
+  rungGeo.setAttribute("color", new THREE.Float32BufferAttribute(rungColors, 3));
+  const rungs = new THREE.LineSegments(rungGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.34 }));
+  dnaGroup.add(rungs);
+
+  function bpToAngle(bp) {
+    return Math.PI / 2 + (bp / L) * Math.PI * 2;
+  }
+
+  const arcMeshes = [];
+  const ARC_BASE_RADIUS = 9.9;
+  const LANE_GAP = 0.56;
+
+  for (const f of FEATURES) {
+    const start = Math.max(0, f.start - 1);
+    const end = f.end;
+    const a0 = bpToAngle(start);
+    const a1 = bpToAngle(end);
+    const arc = Math.max(a1 - a0, 0.025);
+    const radius = ARC_BASE_RADIUS + f.lane * LANE_GAP;
+    const tube = f.small ? 0.13 : 0.18;
+    const geo = new THREE.TorusGeometry(radius, tube, 8, Math.max(16, Math.ceil(arc * 80)), arc);
+    const mat = new THREE.MeshStandardMaterial({
+      color: lin(f.color), emissive: lin(f.color), emissiveIntensity: 0.58, roughness: 0.4, metalness: 0.05
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.z = a0;
+    mesh.userData.feature = f;
+    root.add(mesh);
+    arcMeshes.push(mesh);
+
+    const tangent = new THREE.Vector3(-Math.sin(a1), Math.cos(a1), 0);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(f.small ? 0.15 : 0.22, f.small ? 0.34 : 0.5, 8),
+      mat
+    );
+    cone.position.set(radius * Math.cos(a1), radius * Math.sin(a1), 0);
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+    cone.userData.feature = f;
+    root.add(cone);
+    arcMeshes.push(cone);
+  }
+
+  const labelsLayer = document.getElementById("labels");
+  const labelItems = [];
+  for (const f of FEATURES) {
+    if (!LABEL_IDS.has(f.id)) continue;
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "label";
+    el.innerHTML = '<span class="dot" style="background:' + hex(f.color) + ';color:' + hex(f.color) + '"></span>' + f.name;
+    el.addEventListener("click", function (e) {
+      e.stopPropagation();
+      selectFeature(f.id);
+    });
+    labelsLayer.appendChild(el);
+    const anchor = new THREE.Vector3(
+      f.labelR * Math.cos(bpToAngle(f.labelBp)),
+      f.labelR * Math.sin(bpToAngle(f.labelBp)),
+      0.35
+    );
+    labelItems.push({ f: f, el: el, anchor: anchor });
+  }
+
+  const legendEl = document.getElementById("legend");
+  legendEl.innerHTML = '<div class="legend-title">Parts · click to inspect</div>';
+  const legendButtons = new Map();
+  for (const f of FEATURES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "legend-item";
+    b.innerHTML = '<span class="dot" style="background:' + hex(f.color) + ';color:' + hex(f.color) + '"></span>' +
+      '<span>' + f.name + '</span><span class="bp">' + f.start + '–' + f.end + '</span>';
+    b.addEventListener("click", function () { selectFeature(f.id); });
+    legendEl.appendChild(b);
+    legendButtons.set(f.id, b);
+  }
+
+  const infoEl = document.getElementById("info");
+  let selectedId = null;
+
+  function updateInfo() {
+    if (!selectedId) {
+      infoEl.innerHTML =
+        '<div class="eyebrow">Plasmid overview</div>' +
+        '<h2>pJKR-H-tetR</h2>' +
+        '<div class="bp">4,077 bp · Addgene #62561 · high-copy pUC backbone</div>' +
+        '<p>A TetR-GFP biosensor for doxycycline and tetracycline. The colored arcs are the real annotated parts at their true positions and sizes; the DNA double helix is stylized.</p>' +
+        '<div class="hint">Click a part, label, or legend item to see what it does.</div>';
+      return;
+    }
+    const f = FEATURES.find(function (x) { return x.id === selectedId; });
+    if (!f) return;
+    infoEl.innerHTML =
+      '<div class="eyebrow">Selected part</div>' +
+      '<h2>' + f.name + '</h2>' +
+      '<div class="bp">' + f.start + '–' + f.end + ' bp · ' + (f.end - f.start + 1) + ' bp long</div>' +
+      '<p>' + f.desc + '</p>' +
+      '<div class="hint">Click the same part again, or click the background, to return to the overview.</div>';
+  }
+
+  function selectFeature(id) {
+    selectedId = (selectedId === id) ? null : id;
+    for (const mesh of arcMeshes) {
+      const isSelected = selectedId && mesh.userData.feature.id === selectedId;
+      mesh.material.emissiveIntensity = isSelected ? 1.45 : 0.58;
+    }
+    for (const item of labelItems) {
+      item.el.classList.toggle("active", item.f.id === selectedId);
+    }
+    legendButtons.forEach(function (b, key) {
+      b.classList.toggle("active", key === selectedId);
+    });
+    updateInfo();
+  }
+
+  updateInfo();
+
+  let autoRotate = !STILL;
+  let labelsOn = true;
+  let dragging = false;
+  let moved = 0;
+  let lastX = 0;
+  let lastY = 0;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function setButton(id, on) {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle("active", on);
+  }
+  if (STILL) {
+    setButton("autoBtn", false);
+    autoRotate = false;
+  }
+
+  document.getElementById("autoBtn").addEventListener("click", function () {
+    autoRotate = !autoRotate;
+    setButton("autoBtn", autoRotate);
+  });
+  document.getElementById("labelsBtn").addEventListener("click", function () {
+    labelsOn = !labelsOn;
+    setButton("labelsBtn", labelsOn);
+  });
+  document.getElementById("dnaBtn").addEventListener("click", function () {
+    dnaGroup.visible = !dnaGroup.visible;
+    setButton("dnaBtn", dnaGroup.visible);
+  });
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    root.rotation.set(0, 0, 0);
+    camera.position.set(0, 0, 36);
+    selectedId = null;
+    for (const mesh of arcMeshes) mesh.material.emissiveIntensity = 0.58;
+    for (const item of labelItems) item.el.classList.remove("active");
+    legendButtons.forEach(function (b) { b.classList.remove("active"); });
+    updateInfo();
+  });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    moved = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    if (dragging) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      root.rotation.y += dx * 0.006;
+      root.rotation.x = Math.max(-1.15, Math.min(1.15, root.rotation.x + dy * 0.006));
+      return;
+    }
+    if (e.target !== canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(arcMeshes, false);
+    canvas.style.cursor = hits.length ? "pointer" : "grab";
+  });
+
+  window.addEventListener("pointerup", function (e) {
+    if (!dragging) return;
+    dragging = false;
+    if (moved < 6 && e.target === canvas) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(arcMeshes, false);
+      if (hits.length) {
+        selectFeature(hits[0].object.userData.feature.id);
+      } else if (selectedId) {
+        selectFeature(selectedId);
+      }
+    }
+  });
+
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    camera.position.z = Math.max(20, Math.min(62, camera.position.z + e.deltaY * 0.02));
+  }, { passive: false });
+
+  function onResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener("resize", onResize);
+
+  const projected = new THREE.Vector3();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (autoRotate && !dragging) root.rotation.y += 0.0014;
+    root.updateMatrixWorld(true);
+
+    for (const item of labelItems) {
+      if (!labelsOn) {
+        item.el.style.display = "none";
+        continue;
+      }
+      projected.copy(item.anchor).applyMatrix4(root.matrixWorld).project(camera);
+      const visible = projected.z > -1 && projected.z < 1;
+      if (!visible) {
+        item.el.style.display = "none";
+        continue;
+      }
+      item.el.style.display = "flex";
+      const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+      item.el.style.transform = "translate(-50%, -50%) translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px)";
+    }
+
+    stars.rotation.z += 0.0002;
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+</body>
+</html>

@@ -32,6 +32,23 @@ The model includes:
 
 **The parameters are illustrative starting guesses, not fitted lab measurements.** Fit them to real plate-reader and phone data before trusting the numbers.
 
+## Visualizations
+
+Interactive 3D artifacts (work offline in a browser; drag to rotate, scroll to zoom):
+
+- [3D plasmid viewer](viz/plasmid-3d.html) — the 4,077-bp pJKR-H-tetR plasmid with a stylized DNA double helix and real annotated parts; click a part or legend item to inspect it.
+- [3D protein viewer](viz/protein-viewer.html) — real PDB structures of TetR (2TRT, dimer with tetracycline) and sfGFP (2B3P, chromophore highlighted).
+
+Static previews:
+
+![3D plasmid model](docs/plasmid-3d.png)
+
+![TetR dimer with tetracycline](docs/tetr-structure.png)
+
+![sfGFP with chromophore](docs/sfgfp-structure.png)
+
+Structure credits: TetR PDB [2TRT](https://www.rcsb.org/structure/2TRT) (Hinrichs et al., 1994); sfGFP PDB [2B3P](https://www.rcsb.org/structure/2B3P) (Pedelacq et al., 2006).
+
 ## Project documents
 
 - [docs/food-safety-mvp.md](docs/food-safety-mvp.md) — question, circuit design, model, experiment plan, safety, glossary
@@ -50,6 +67,7 @@ The model includes:
 - [docs/funding-for-student-project.md](docs/funding-for-student-project.md) — funding strategy for a student project
 - [docs/learning-path-plasmid-biosensor-design.md](docs/learning-path-plasmid-biosensor-design.md) — how to learn plasmid and biosensor design
 - [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
+- [docs/circuit-card.md](docs/circuit-card.md) — one-page plain-English circuit card
 - [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
 - [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
 
@@ -71,5 +89,10 @@ sensor.go              model + CLI
 sensor_test.go         tests
 main.go                CLI entry point and flag helpers
 viz/sensor-sim.html    interactive browser simulator
+viz/plasmid-3d.html    3D plasmid viewer
+viz/protein-viewer.html 3D TetR/sfGFP viewer
+viz/vendor/            local Three.js and 3Dmol.js
+viz/data/              local PDB structures
+viz/                   interactive visualizations
 docs/                  proposal, roadmap, phone-reader plan, diagrams
 ```

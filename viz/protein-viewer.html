@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TetR &amp; sfGFP — 3D Protein Viewer</title>
+<style>
+  :root {
+    --bg: #050914;
+    --panel: rgba(10, 17, 32, 0.82);
+    --panel-strong: rgba(10, 17, 32, 0.94);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #34d399;
+    --accent-2: #38bdf8;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 55% 45%, #0b1830 0%, #050914 58%, #02040a 100%);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  #viewer {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 1;
+  }
+  .ui { position: fixed; z-index: 5; }
+  header {
+    top: 22px; left: 26px; max-width: min(430px, calc(100vw - 52px));
+    pointer-events: none;
+  }
+  header .kicker { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  header h1 { margin: 5px 0 4px; font-size: clamp(24px, 3.2vw, 38px); line-height: 1; letter-spacing: -0.03em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  header .links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+  header .links a {
+    color: #cbd5e1; text-decoration: none; font-size: 12px; font-weight: 600;
+    padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  header .links a:hover { border-color: var(--accent); color: white; }
+
+  #chooser {
+    top: 164px; left: 26px; width: 260px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .protein-btn {
+    width: 100%; text-align: left; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 14px;
+    background: var(--panel); color: #cbd5e1;
+    padding: 12px 13px; backdrop-filter: blur(12px);
+    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+  }
+  .protein-btn:hover { border-color: rgba(226, 232, 240, 0.55); color: white; }
+  .protein-btn.active { border-color: var(--accent); background: rgba(6, 78, 59, 0.5); color: white; }
+  .protein-btn .name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .protein-btn .pdb { color: #64748b; font-size: 10px; font-weight: 600; margin-left: auto; }
+  .protein-btn .desc { color: #94a3b8; font-size: 11.5px; line-height: 1.35; margin-top: 5px; }
+  .protein-btn.active .desc { color: #cbd5e1; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 10px currentColor; }
+
+  #controls { top: 22px; right: 26px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 330px; }
+  .btn {
+    padding: 8px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); color: #cbd5e1; font: 600 12px/1 Inter, system-ui, sans-serif;
+    cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .btn:hover { border-color: rgba(226, 232, 240, 0.6); color: white; }
+  .btn.active { border-color: rgba(52, 211, 153, 0.7); color: #a7f3d0; background: rgba(6, 78, 59, 0.45); }
+
+  #info {
+    right: 26px; bottom: 26px; width: min(390px, calc(100vw - 52px));
+    padding: 15px 16px; border: 1px solid var(--border); border-radius: 16px;
+    background: var(--panel-strong); backdrop-filter: blur(14px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+  #info .eyebrow { color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 5px; }
+  #info h2 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+  #info .sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+  #info p { margin: 9px 0 0; color: #cbd5e1; font-size: 12.5px; line-height: 1.5; }
+  #info .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+  #info .legend span { display: inline-flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 11px; }
+  #info .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  #hint {
+    left: 50%; bottom: 18px; transform: translateX(-50%);
+    color: #64748b; font-size: 11px; white-space: nowrap; pointer-events: none;
+  }
+  #hint strong { color: #94a3b8; font-weight: 600; }
+
+  body.clean .ui { display: none !important; }
+
+  @media (max-width: 920px) {
+    header { top: 16px; left: 16px; }
+    #chooser { top: 150px; left: 16px; width: 220px; }
+    #controls { top: 16px; right: 16px; max-width: 200px; }
+    #info { right: 16px; bottom: 16px; width: min(330px, calc(100vw - 32px)); }
+    #hint { display: none; }
+  }
+  @media (max-width: 640px) {
+    #chooser { width: calc(100vw - 32px); flex-direction: row; }
+    .protein-btn .desc { display: none; }
+    #controls { top: auto; bottom: 16px; right: 16px; }
+    #info { bottom: 72px; }
+  }
+</style>
+</head>
+<body>
+<div id="viewer" aria-label="Interactive 3D protein structure viewer"></div>
+
+<header class="ui">
+  <div class="kicker">3D protein structures</div>
+  <h1>TetR &amp; sfGFP</h1>
+  <p>Real PDB structures, rendered in your browser. Drag to rotate, scroll to zoom, and switch between the brake and the light.</p>
+  <div class="links">
+    <a href="plasmid-3d.html">3D plasmid viewer</a>
+    <a href="../references/annotated-plasmid-map.svg" target="_blank" rel="noopener">2D map</a>
+  </div>
+</header>
+
+<aside id="chooser" class="ui" aria-label="Choose a protein">
+  <button id="btnTetr" class="protein-btn active" type="button">
+    <div class="name"><span class="swatch" style="background:#a78bfa;color:#a78bfa"></span>TetR <span class="pdb">PDB 2TRT</span></div>
+    <div class="desc">The repressor/brake: a dimer that binds tetracycline. Magenta is the bound drug.</div>
+  </button>
+  <button id="btnGfp" class="protein-btn" type="button">
+    <div class="name"><span class="swatch" style="background:#34d399;color:#34d399"></span>sfGFP <span class="pdb">PDB 2B3P</span></div>
+    <div class="desc">Superfolder green fluorescent protein: a beta-barrel with a chromophore inside.</div>
+  </button>
+</aside>
+
+<div id="controls" class="ui">
+  <button id="spinBtn" class="btn" type="button">Spin</button>
+  <button id="resetBtn" class="btn" type="button">Reset view</button>
+</div>
+
+<section id="info" class="ui" aria-live="polite"></section>
+<div id="hint" class="ui"><strong>Drag</strong> to rotate · <strong>Scroll</strong> to zoom · <strong>Switch proteins</strong> on the left</div>
+
+<script src="vendor/3Dmol-min.js"></script>
+<script src="data/2TRT.js"></script>
+<script src="data/2B3P.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const params = new URLSearchParams(location.search);
+  const CLEAN = params.has("clean");
+  const STILL = params.has("still") || CLEAN;
+  const initialView = (params.get("view") || "tetr").toLowerCase();
+  if (CLEAN) document.body.classList.add("clean");
+
+  const viewerEl = document.getElementById("viewer");
+  const viewer = $3Dmol.createViewer(viewerEl, {
+    backgroundColor: "#050914",
+    antialias: true
+  });
+
+  const INFO = {
+    tetr: {
+      eyebrow: "Selected structure",
+      title: "TetR — tetracycline repressor",
+      sub: "PDB 2TRT · TetR(D) with tetracycline bound · Hinrichs et al., 1994 · biological unit is a dimer",
+      text: "TetR is the brake. It binds the tetO operators and blocks PLtetO-1, keeping GFP off. When tetracycline or doxycycline binds TetR, the protein changes shape and releases the operator, so GFP can be made. This crystal structure shows the TetR dimer with tetracycline bound.",
+      legend: [
+        ["#a78bfa", "protein dimer"],
+        ["#f472b6", "tetracycline"],
+        ["#94a3b8", "Mg²⁺"]
+      ]
+    },
+    gfp: {
+      eyebrow: "Selected structure",
+      title: "sfGFP — superfolder GFP",
+      sub: "PDB 2B3P · 1.40 Å crystal structure · Pedelacq et al., 2006",
+      text: "sfGFP is the light. It folds into a beta-barrel that protects the chromophore inside. When blue light hits the chromophore, the protein emits green light — that is the signal the sensor reads. This is the superfolder variant from Pedelacq et al. (2006).",
+      legend: [
+        ["#34d399", "beta-barrel"],
+        ["#fb923c", "chromophore"]
+      ]
+    }
+  };
+
+  let current = null;
+  let spinning = false;
+
+  function setButton(id, on) {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle("active", on);
+  }
+
+  function stopSpin() {
+    spinning = false;
+    try { viewer.spin(false); } catch (e) {}
+    setButton("spinBtn", false);
+  }
+
+  function renderInfo(key) {
+    const d = INFO[key];
+    const info = document.getElementById("info");
+    info.innerHTML =
+      '<div class="eyebrow">' + d.eyebrow + '</div>' +
+      '<h2>' + d.title + '</h2>' +
+      '<div class="sub">' + d.sub + '</div>' +
+      '<p>' + d.text + '</p>' +
+      '<div class="legend">' +
+        d.legend.map(function (x) {
+          return '<span><i style="background:' + x[0] + ';color:' + x[0] + '"></i>' + x[1] + '</span>';
+        }).join("") +
+      '</div>';
+  }
+
+  function show(key) {
+    current = key;
+    stopSpin();
+    viewer.clear();
+
+    if (key === "tetr") {
+      viewer.addModel(window.PDB_2TRT, "pdb", { doAssembly: true });
+      viewer.setStyle({}, { cartoon: { color: "spectrum", opacity: 0.92 } });
+      viewer.setStyle({ resn: "TAC" }, {
+        stick: { radius: 0.28, colorscheme: "magentaCarbon" },
+        sphere: { radius: 0.35, color: "#f472b6" }
+      });
+      viewer.setStyle({ resn: "MG" }, { sphere: { radius: 0.3, color: "#94a3b8" } });
+      setButton("btnTetr", true);
+      setButton("btnGfp", false);
+    } else {
+      viewer.addModel(window.PDB_2B3P, "pdb");
+      viewer.setStyle({}, { cartoon: { color: "#34d399", opacity: 0.95 } });
+      viewer.setStyle({ resn: "CRO" }, {
+        stick: { radius: 0.34, colorscheme: "orangeCarbon" },
+        sphere: { radius: 0.32, color: "#fb923c" }
+      });
+      setButton("btnTetr", false);
+      setButton("btnGfp", true);
+    }
+
+    viewer.zoomTo();
+    viewer.render();
+    renderInfo(key);
+  }
+
+  document.getElementById("btnTetr").addEventListener("click", function () { show("tetr"); });
+  document.getElementById("btnGfp").addEventListener("click", function () { show("gfp"); });
+
+  document.getElementById("spinBtn").addEventListener("click", function () {
+    spinning = !spinning;
+    try { viewer.spin(spinning); } catch (e) {}
+    setButton("spinBtn", spinning);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    stopSpin();
+    viewer.zoomTo();
+    viewer.render();
+  });
+
+  window.addEventListener("resize", function () {
+    try { viewer.resize(); viewer.render(); } catch (e) {}
+  });
+
+  show(initialView === "gfp" || initialView === "sfgfp" ? "gfp" : "tetr");
+  if (STILL) stopSpin();
+})();
+</script>
+</body>
+</html>
