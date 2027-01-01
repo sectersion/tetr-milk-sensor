@@ -43,6 +43,8 @@ The model includes:
 - [docs/rogers-2015-plain-english.md](docs/rogers-2015-plain-english.md) — plain-language walkthrough of the paper and Tet-Off circuit
 - [docs/next-steps-after-62561.md](docs/next-steps-after-62561.md) — concrete lab and hardware plan after finding #62561
 - [docs/spore-biosensors-and-future-ideas.md](docs/spore-biosensors-and-future-ideas.md) — spores, stable sensors, and long-term biosensor ideas
+- [docs/project-summary-and-abstract.md](docs/project-summary-and-abstract.md) — working title, proposal, abstract templates, and mentor email
+- [docs/pcb-reader-design-brief.md](docs/pcb-reader-design-brief.md) — modular PCB fluorometer requirements and validation plan
 - [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
 - [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
 - [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
