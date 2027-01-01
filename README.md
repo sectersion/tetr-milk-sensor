@@ -1,0 +1,63 @@
+# tetr-milk-sensor
+
+A low-cost **TetR-GFP bacterial sensor** for tetracycline/doxycycline residues in milk, plus a phone-readout model and simulator.
+
+**Status:** Stage 0 — proposal, plasmid design, and computational MVP. No wet-lab data yet.
+
+## Core question
+
+Can a low-cost, phone-readable GFP readout detect tetracycline or doxycycline from a TetR-based *E. coli* K-12 sensor in milk — and how does it compare with a standard plate reader?
+
+## Quick start
+
+Requires Go 1.22+ and GNU Make.
+
+```bash
+make sensor
+bin/tetr-sensor --matrix 1:10 --hours 4 --replicates 20
+bin/tetr-sensor --csv --matrix 1:10 --max 1000 > curve.csv
+make test
+```
+
+Open [viz/sensor-sim.html](viz/sensor-sim.html) in a browser for the interactive simulator (sliders for drug, milk dilution, and time).
+
+The model includes:
+
+- TetR/tetO promoter activation by doxycycline/tetracycline
+- High-dose translation inhibition (the same drug can inhibit the ribosome, so the response can be bell-shaped)
+- GFP production and decay over time
+- Milk background, scattering, drug binding, and extra noise
+- Phone green-channel gain, offset, noise, and saturation
+- Estimated limit of detection (blank + 3 SD) for buffer, 1:10 milk, 1:4 milk, and whole milk
+
+**The parameters are illustrative starting guesses, not fitted lab measurements.** Fit them to real plate-reader and phone data before trusting the numbers.
+
+## Project documents
+
+- [docs/food-safety-mvp.md](docs/food-safety-mvp.md) — question, circuit design, model, experiment plan, safety, glossary
+- [docs/phone-reader-mvp.md](docs/phone-reader-mvp.md) — low-cost phone fluorescence reader design, experimental plan, references
+- [docs/plasmid-design-tools.md](docs/plasmid-design-tools.md) — software and workflow for designing the plasmid
+- [docs/research-roadmap.md](docs/research-roadmap.md) — how academic research works, publication paths, mentor email template, checklist
+- [docs/tetr-switch.svg](docs/tetr-switch.svg) — OFF/ON TetR switch diagram
+- [docs/phone-reader.svg](docs/phone-reader.svg) — phone reader optical path diagram
+
+## What you are designing
+
+You are **not** designing the TetR protein. TetR is a natural repressor from *E. coli*, and tetO is its natural DNA operator. You are designing the **DNA circuit/plasmid**: which existing parts go together and in what order (TetR gene, tetO + GFP promoter, GFP gene, backbone, selection marker).
+
+## Safety
+
+- *E. coli* K-12 only, BSL-1, with teacher/mentor approval.
+- No clinical samples, pathogens, toxins, or self-experimentation.
+- Grocery-store milk only; handle doxycycline/tetracycline standards as chemicals.
+- Get written approval before any wet-lab work.
+
+## Layout
+
+```text
+sensor.go              model + CLI
+sensor_test.go         tests
+main.go                CLI entry point and flag helpers
+viz/sensor-sim.html    interactive browser simulator
+docs/                  proposal, roadmap, phone-reader plan, diagrams
+```
