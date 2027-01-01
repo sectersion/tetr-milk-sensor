@@ -19,7 +19,7 @@ bin/tetr-sensor --csv --matrix 1:10 --max 1000 > curve.csv
 make test
 ```
 
-Open [viz/sensor-sim.html](viz/sensor-sim.html) in a browser for the interactive simulator (sliders for drug, milk dilution, and time).
+Open [viz/sensor-sim.html](viz/sensor-sim.html) in a browser for the interactive simulator (sliders for drug, milk dilution, time, and design knobs: TetR strength, GFP promoter strength, copy number, GFP half-life, plus presets like low-copy SC101 and ssrA GFP).
 
 The model includes:
 

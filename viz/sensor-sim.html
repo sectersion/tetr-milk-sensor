@@ -183,6 +183,21 @@
     line-height: 1.45;
     margin: 10px 0 0;
   }
+  .design-card {
+    margin-top: 18px;
+  }
+  .design-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 10px;
+  }
+  .design-card .presets {
+    margin-top: 14px;
+  }
+  .design-card .presets button {
+    border-radius: 10px;
+  }
   .charts {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -210,6 +225,7 @@
   @media (max-width: 1050px) {
     .grid-top { grid-template-columns: 1fr 1fr; }
     .grid-top .stats { grid-column: 1 / -1; }
+    .design-grid { grid-template-columns: 1fr 1fr; }
     .charts { grid-template-columns: 1fr; }
   }
   @media (max-width: 700px) {
@@ -286,6 +302,10 @@
         <div class="metric"><div class="k">Translation activity</div><div class="v" id="mTranslation">—</div></div>
         <div class="metric"><div class="k">GFP level</div><div class="v" id="mGFP">—</div></div>
         <div class="metric"><div class="k">Free drug in sample</div><div class="v" id="mFree">—</div></div>
+        <div class="metric"><div class="k">Blank signal</div><div class="v" id="mBlank">—</div></div>
+        <div class="metric"><div class="k">Peak signal</div><div class="v" id="mPeak">—</div></div>
+        <div class="metric"><div class="k">Peak / blank</div><div class="v" id="mFold">—</div></div>
+        <div class="metric"><div class="k">TetR level</div><div class="v" id="mTetr">—</div></div>
       </div>
       <table class="lod-table" id="lodTable">
         <thead><tr><th>Matrix</th><th>Blank</th><th>LOD</th><th>Peak signal</th></tr></thead>
@@ -294,6 +314,40 @@
       <p class="note">Milk adds background, scatters light, and can bind some drug. The model treats these as simple effects; real milk needs experiments.</p>
     </section>
   </div>
+
+  <section class="card design-card">
+    <div class="chart-head">
+      <h2>Design sandbox: mutate the plasmid</h2>
+      <span class="hint" style="margin:0">Predictions only — choose a knob and see what the model predicts.</span>
+    </div>
+    <p class="hint">These are toy knobs for learning, not a full cell model. A stronger TetR promoter lowers leak but can shift sensitivity; lower copy number lowers both TetR and GFP; an ssrA tag speeds GFP turnover but lowers steady signal.</p>
+    <div class="design-grid">
+      <div class="control">
+        <div class="row"><label for="tetr">TetR strength (promoter/RBS)</label><span class="val" id="tetrVal">1.0×</span></div>
+        <input id="tetr" type="range" min="0.25" max="3" step="0.05" value="1">
+      </div>
+      <div class="control">
+        <div class="row"><label for="gfp">GFP promoter strength</label><span class="val" id="gfpVal">1.0×</span></div>
+        <input id="gfp" type="range" min="0.25" max="3" step="0.05" value="1">
+      </div>
+      <div class="control">
+        <div class="row"><label for="copy">Copy number (relative)</label><span class="val" id="copyVal">1.0×</span></div>
+        <input id="copy" type="range" min="0.1" max="2" step="0.05" value="1">
+      </div>
+      <div class="control">
+        <div class="row"><label for="halflife">GFP turnover half-life</label><span class="val" id="halflifeVal">2.0 h</span></div>
+        <input id="halflife" type="range" min="0.5" max="24" step="0.5" value="2">
+      </div>
+    </div>
+    <div class="presets" id="designPresets">
+      <button data-preset="baseline" class="active">Baseline (#62561)</button>
+      <button data-preset="lowcopy">Low-copy SC101</button>
+      <button data-preset="strongTetR">Stronger TetR</button>
+      <button data-preset="weakGFP">Weaker GFP promoter</button>
+      <button data-preset="strongGFP">Stronger GFP promoter</button>
+      <button data-preset="ssrA">ssrA GFP</button>
+    </div>
+  </section>
 
   <div class="charts">
     <section class="card chart-card">
@@ -337,9 +391,14 @@ const P = {
   Offset: 6.0, Gain: 150.0, Noise: 1.2, Saturation: 255.0
 };
 
+const design = { tetr: 1, gfp: 1, copy: 1, halfLife: 2 };
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const log10 = Math.log10;
 const DRUG_MIN = 0.1, DRUG_MAX = 3000;
+
+function tetRLevel() { return Math.max(0.05, design.copy * design.tetr); }
+function effectiveLeak() { return clamp(P.Leak / Math.max(0.2, tetRLevel()), 0, P.Max); }
+function effectiveKd() { return P.KdTet * Math.max(0.1, tetRLevel()); }
 
 function hill(x, k, n) {
   if (x <= 0) return 0;
@@ -348,8 +407,9 @@ function hill(x, k, n) {
   return r / (1 + r);
 }
 function promoterActivity(drug) {
-  if (drug <= 0) return clamp(P.Leak, 0, 1);
-  return clamp(P.Leak + (P.Max - P.Leak) * hill(drug, P.KdTet, P.HillTet), 0, 1);
+  const leak = effectiveLeak();
+  if (drug <= 0) return clamp(leak, 0, 1);
+  return clamp(leak + (P.Max - leak) * hill(drug, effectiveKd(), P.HillTet), 0, 1);
 }
 function translationActivity(drug) {
   if (drug <= 0 || P.IC50Trans <= 0) return 1;
@@ -362,9 +422,11 @@ function effectiveDrug(drug, mf) {
 function gfpAtTime(drug, mf, hours) {
   if (hours <= 0) return 0;
   const d = effectiveDrug(drug, mf);
-  const prod = P.Alpha * promoterActivity(d) * translationActivity(d);
-  if (P.Gamma <= 0) return prod * hours;
-  return (prod / P.Gamma) * (1 - Math.exp(-P.Gamma * hours));
+  const alpha = P.Alpha * design.copy * design.gfp;
+  const gamma = Math.log(2) / Math.max(0.1, design.halfLife);
+  const prod = alpha * promoterActivity(d) * translationActivity(d);
+  if (gamma <= 0) return prod * hours;
+  return (prod / gamma) * (1 - Math.exp(-gamma * hours));
 }
 function noiseSigma(mf) { return P.Noise + P.MilkNoise * clamp(mf, 0, 1); }
 function phoneSignal(drug, mf, hours) {
@@ -420,6 +482,10 @@ if (qp.has('hours')) {
   const h = Number(qp.get('hours'));
   if (Number.isFinite(h)) state.hours = clamp(h, 0.5, 8);
 }
+if (qp.has('tetr')) { const v = Number(qp.get('tetr')); if (Number.isFinite(v)) design.tetr = clamp(v, 0.25, 3); }
+if (qp.has('gfp')) { const v = Number(qp.get('gfp')); if (Number.isFinite(v)) design.gfp = clamp(v, 0.25, 3); }
+if (qp.has('copy')) { const v = Number(qp.get('copy')); if (Number.isFinite(v)) design.copy = clamp(v, 0.1, 2); }
+if (qp.has('halflife')) { const v = Number(qp.get('halflife')); if (Number.isFinite(v)) design.halfLife = clamp(v, 0.5, 24); }
 const els = {
   drug: document.getElementById('drug'),
   drugVal: document.getElementById('drugVal'),
@@ -434,6 +500,19 @@ const els = {
   mTranslation: document.getElementById('mTranslation'),
   mGFP: document.getElementById('mGFP'),
   mFree: document.getElementById('mFree'),
+  mBlank: document.getElementById('mBlank'),
+  mPeak: document.getElementById('mPeak'),
+  mFold: document.getElementById('mFold'),
+  mTetr: document.getElementById('mTetr'),
+  tetr: document.getElementById('tetr'),
+  tetrVal: document.getElementById('tetrVal'),
+  gfp: document.getElementById('gfp'),
+  gfpVal: document.getElementById('gfpVal'),
+  copy: document.getElementById('copy'),
+  copyVal: document.getElementById('copyVal'),
+  halflife: document.getElementById('halflife'),
+  halflifeVal: document.getElementById('halflifeVal'),
+  designPresets: document.getElementById('designPresets'),
   lodBody: document.querySelector('#lodTable tbody'),
   legendMilk: document.getElementById('legendMilk'),
   doseCanvas: document.getElementById('doseCanvas'),
@@ -492,6 +571,14 @@ function updateUI() {
   els.mTranslation.textContent = (trans * 100).toFixed(0) + '%';
   els.mGFP.textContent = gfp.toFixed(2) + ' AU';
   els.mFree.textContent = free < 10 ? free.toFixed(2) + ' µg/L' : free.toFixed(0) + ' µg/L';
+  els.mBlank.textContent = blank.toFixed(1);
+  els.mPeak.textContent = peak.signal.toFixed(0);
+  els.mFold.textContent = (peak.signal / Math.max(blank, 1)).toFixed(1) + '×';
+  els.mTetr.textContent = tetRLevel().toFixed(2) + '×';
+  els.tetrVal.textContent = design.tetr.toFixed(2) + '×';
+  els.gfpVal.textContent = design.gfp.toFixed(2) + '×';
+  els.copyVal.textContent = design.copy.toFixed(2) + '×';
+  els.halflifeVal.textContent = design.halfLife.toFixed(1) + ' h';
 
   const rows = [0, 0.1, 0.25, 1].map(m => {
     const l = findLOD(m, hours);
@@ -663,6 +750,29 @@ function drawTimeChart() {
   ctx.stroke();
 }
 
+const designPresets = {
+  baseline: { tetr: 1, gfp: 1, copy: 1, halfLife: 2 },
+  lowcopy: { tetr: 1, gfp: 1, copy: 0.2, halfLife: 2 },
+  strongTetR: { tetr: 2, gfp: 1, copy: 1, halfLife: 2 },
+  weakGFP: { tetr: 1, gfp: 0.4, copy: 1, halfLife: 2 },
+  strongGFP: { tetr: 1, gfp: 2, copy: 1, halfLife: 2 },
+  ssrA: { tetr: 1, gfp: 1, copy: 1, halfLife: 0.5 }
+};
+
+function syncDesignInputs() {
+  els.tetr.value = String(design.tetr);
+  els.gfp.value = String(design.gfp);
+  els.copy.value = String(design.copy);
+  els.halflife.value = String(design.halfLife);
+}
+
+function currentPresetName() {
+  for (const [name, p] of Object.entries(designPresets)) {
+    if (Object.keys(p).every(k => Math.abs(design[k] - p[k]) < 1e-9)) return name;
+  }
+  return '';
+}
+
 function bindControls() {
   els.drug.addEventListener('input', () => {
     state.drug = sliderToDrug(Number(els.drug.value));
@@ -689,14 +799,35 @@ function bindControls() {
     state.hours = Number(els.hours.value);
     updateUI();
   });
+  const onDesignInput = () => {
+    design.tetr = Number(els.tetr.value);
+    design.gfp = Number(els.gfp.value);
+    design.copy = Number(els.copy.value);
+    design.halfLife = Number(els.halflife.value);
+    setActive(els.designPresets, 'preset', currentPresetName());
+    updateUI();
+  };
+  [els.tetr, els.gfp, els.copy, els.halflife].forEach(el => el.addEventListener('input', onDesignInput));
+  els.designPresets.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const p = designPresets[b.dataset.preset];
+    if (!p) return;
+    Object.assign(design, p);
+    syncDesignInputs();
+    setActive(e.currentTarget, 'preset', b.dataset.preset);
+    updateUI();
+  });
   window.addEventListener('resize', updateUI);
 }
 
 els.drug.value = String(drugToSlider(state.drug));
 els.hours.value = String(state.hours);
+syncDesignInputs();
 bindControls();
 setActive(document.getElementById('drugPresets'), 'drug', state.drug);
 setActive(document.getElementById('matrixButtons'), 'mf', state.mf);
+setActive(els.designPresets, 'preset', currentPresetName());
 updateUI();
 </script>
 </body>
